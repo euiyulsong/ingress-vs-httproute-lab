@@ -140,7 +140,7 @@ PASS는 기대한 동작이 나왔다는 뜻입니다. Ingress의 "다른 namesp
 ## 6. 분석
 
 ### Ingress의 장점
-- 단순합니다. 기본 호스트와 경로 라우팅은 HTTPRoute보다 짧습니다(12 vs 9는 반대이지만, 단일 오브젝트로 끝남).
+- 단순합니다. 기본 호스트 라우팅은 오브젝트 하나로 끝납니다. 이 실험에서 줄 수는 Ingress 12줄, HTTPRoute 9줄로 HTTPRoute가 더 짧았습니다. 다만 HTTPRoute는 Gateway를 미리 만들어 두어야 합니다.
 - 거의 모든 컨트롤러가 지원하는 가장 넓은 생태계입니다. 기존 Ingress 자산이 많다면 이식 비용이 낮습니다(이 실험에서는 확인하지 않음).
 
 ### Ingress의 단점 (실험으로 확인)
@@ -160,7 +160,7 @@ PASS는 기대한 동작이 나왔다는 뜻입니다. Ingress의 "다른 namesp
 - 같은 의도의 설정이 더 짧았습니다(리라이트 13 vs 22, 리다이렉트 15 vs 23).
 
 ### Gateway API의 단점
-- 리소스가 여러 개입니다(GatewayClass, Gateway, HTTPRoute, ReferenceGrant). 단일 앱을 노출하는 간단한 경우에는 Ingress보다 번거롭습니다. 기본 라우팅에서 9줄 vs 12줄이긴 하지만, 실제로는 Gateway를 먼저 만들어 두어야 합니다(이 실험에서는 Gateway를 미리 준비해 두고 비교).
+- 리소스가 여러 개입니다(GatewayClass, Gateway, HTTPRoute, ReferenceGrant). 단일 앱을 노출하는 간단한 경우에는 Gateway를 먼저 만들어야 해서 Ingress보다 준비 단계가 많습니다. 이 실험에서는 Gateway를 미리 만들어 두고 HTTPRoute만 비교했습니다.
 - CRD를 설치하고 버전을 맞춰야 합니다. Gateway API 버전과 구현체 버전의 호환성을 확인해야 합니다(이 실험에서 Envoy Gateway 번들 CRD가 v1.6.1이었던 사례가 있음).
 - 구현체마다 지원 기능 범위가 다릅니다. 이 실험은 Traefik 하나만 사용했으므로 다른 구현체의 지원 여부는 확인하지 않았습니다.
 
