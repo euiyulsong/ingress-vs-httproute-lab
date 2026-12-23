@@ -1,0 +1,121 @@
+# HTTPRoute equivalents of the Ingress cases, plus features Ingress cannot express.
+# Gateway listener port is 8000 (Traefik entryPoint); the Service still exposes 80.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata: {name: g1-basic, namespace: lab}
+spec:
+  parentRefs: [{name: lab-gw, namespace: lab}]
+  hostnames: ["basic.gw.lab.test"]
+  rules: [{matches: [{path: {type: PathPrefix, value: /}}], backendRefs: [{name: app-v1, port: 80}]}]
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata: {name: g2-paths, namespace: lab}
+spec:
+  parentRefs: [{name: lab-gw, namespace: lab}]
+  hostnames: ["paths.gw.lab.test"]
+  rules:
+    - matches: [{path: {type: Exact, value: /exact}}]
+      backendRefs: [{name: api, port: 80}]
+    - matches: [{path: {type: PathPrefix, value: /api}}]
+      backendRefs: [{name: api, port: 80}]
+    - matches: [{path: {type: PathPrefix, value: /}}]
+      backendRefs: [{name: app-v1, port: 80}]
+---
+# G3 header match: not expressible in standard Ingress
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata: {name: g3-match, namespace: lab}
+spec:
+  parentRefs: [{name: lab-gw, namespace: lab}]
+  hostnames: ["match.gw.lab.test"]
+  rules:
+    - matches: [{headers: [{name: x-canary, value: "1"}]}]
+      backendRefs: [{name: app-v2, port: 80}]
+    - backendRefs: [{name: app-v1, port: 80}]
+---
+# G4 weighted split: not expressible in standard Ingress
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata: {name: g4-split, namespace: lab}
+spec:
+  parentRefs: [{name: lab-gw, namespace: lab}]
+  hostnames: ["split.gw.lab.test"]
+  rules:
+    - matches: [{path: {type: PathPrefix, value: /}}]
+      backendRefs:
+        - {name: app-v1, port: 80, weight: 80}
+        - {name: app-v2, port: 80, weight: 20}
+---
+# G5 request mirroring: not expressible in standard Ingress
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata: {name: g5-mirror, namespace: lab}
+spec:
+  parentRefs: [{name: lab-gw, namespace: lab}]
+  hostnames: ["mirror.gw.lab.test"]
+  rules:
+    - matches: [{path: {type: PathPrefix, value: /}}]
+      filters:
+        - type: RequestMirror
+          requestMirror: {backendRef: {name: shadow, port: 80}}
+      backendRefs: [{name: app-v1, port: 80}]
+---
+# G6 path rewrite: standard URLRewrite (same result as Ingress I4: /old/foo -> /foo)
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata: {name: g6-rewrite, namespace: lab}
+spec:
+  parentRefs: [{name: lab-gw, namespace: lab}]
+  hostnames: ["rewrite.gw.lab.test"]
+  rules:
+    - matches: [{path: {type: PathPrefix, value: /old}}]
+      filters:
+        - type: URLRewrite
+          urlRewrite: {path: {type: ReplacePrefixMatch, replacePrefixMatch: /}}
+      backendRefs: [{name: app-v1, port: 80}]
+---
+# G7 redirect: standard RequestRedirect (same result as Ingress I5)
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata: {name: g7-redirect, namespace: lab}
+spec:
+  parentRefs: [{name: lab-gw, namespace: lab}]
+  hostnames: ["redirect.gw.lab.test"]
+  rules:
+    - matches: [{path: {type: PathPrefix, value: /moved}}]
+      filters:
+        - type: RequestRedirect
+          requestRedirect:
+            hostname: basic.gw.lab.test
+            path: {type: ReplacePrefixMatch, replacePrefixMatch: /}
+            statusCode: 301
+---
+# G8 cross-namespace backend with ReferenceGrant (see grant.yaml)
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata: {name: g8-xns, namespace: lab}
+spec:
+  parentRefs: [{name: lab-gw, namespace: lab}]
+  hostnames: ["xns.gw.lab.test"]
+  rules:
+    - matches: [{path: {type: PathPrefix, value: /}}]
+      backendRefs: [{name: team-b-svc, namespace: team-b, port: 80}]
+---
+# G9 namespace isolation: route in 'other' tries to attach to strict-gw (allowedRoutes: Same) -> must be refused
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata: {name: g9-strict, namespace: other}
+spec:
+  parentRefs: [{name: strict-gw, namespace: lab}]
+  hostnames: ["strict.gw.lab.test"]
+  rules: [{matches: [{path: {type: PathPrefix, value: /}}], backendRefs: [{name: other-svc, port: 80}]}]
+---
+# Route: prop.gw.lab.test, path rewritten by the benchmark (propagation test)
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata: {name: prop-gw, namespace: lab}
+spec:
+  parentRefs: [{name: lab-gw, namespace: lab}]
+  hostnames: ["prop.gw.lab.test"]
+  rules: [{matches: [{path: {type: PathPrefix, value: /p0}}], backendRefs: [{name: app-v1, port: 80}]}]

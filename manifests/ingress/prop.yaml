@@ -1,0 +1,11 @@
+# Ingress for the propagation benchmark: the benchmark rewrites its path (/p0 -> /pN)
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata: {name: prop-ing, namespace: lab}
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: prop.ing.lab.test
+      http:
+        paths:
+          - {path: /p0, pathType: Prefix, backend: {service: {name: app-v1, port: {number: 80}}}}

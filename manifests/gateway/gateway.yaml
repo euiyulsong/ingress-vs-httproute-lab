@@ -1,0 +1,17 @@
+# Two Gateways owned by the platform side. lab-gw accepts routes from all namespaces;
+# strict-gw only from its own namespace (allowedRoutes: Same).
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata: {name: lab-gw, namespace: lab}
+spec:
+  gatewayClassName: traefik
+  listeners:
+    - {name: http, protocol: HTTP, port: 8000, allowedRoutes: {namespaces: {from: All}}}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata: {name: strict-gw, namespace: lab}
+spec:
+  gatewayClassName: traefik
+  listeners:
+    - {name: http, protocol: HTTP, port: 8000, allowedRoutes: {namespaces: {from: Same}}}

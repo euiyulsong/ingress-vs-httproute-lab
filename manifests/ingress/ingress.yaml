@@ -1,0 +1,84 @@
+# Kubernetes Ingress (networking.k8s.io/v1). Only host + path + backend are standard.
+# I1 basic host routing
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata: {name: i1-basic, namespace: lab}
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: basic.ing.lab.test
+      http:
+        paths:
+          - {path: /, pathType: Prefix, backend: {service: {name: app-v1, port: {number: 80}}}}
+---
+# I2 pathType Prefix and Exact (standard)
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata: {name: i2-paths, namespace: lab}
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: paths.ing.lab.test
+      http:
+        paths:
+          - {path: /exact, pathType: Exact, backend: {service: {name: api, port: {number: 80}}}}
+          - {path: /api, pathType: Prefix, backend: {service: {name: api, port: {number: 80}}}}
+          - {path: /, pathType: Prefix, backend: {service: {name: app-v1, port: {number: 80}}}}
+---
+# I4 path rewrite: NOT in the standard spec -> Traefik Middleware via annotation (vendor-specific)
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: i4-rewrite
+  namespace: lab
+  annotations:
+    traefik.ingress.kubernetes.io/router.middlewares: lab-strip-old@kubernetescrd
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: rewrite.ing.lab.test
+      http:
+        paths:
+          - {path: /old, pathType: Prefix, backend: {service: {name: app-v1, port: {number: 80}}}}
+---
+# I5 redirect: NOT in the standard spec -> Traefik Middleware via annotation (vendor-specific)
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: i5-redirect
+  namespace: lab
+  annotations:
+    traefik.ingress.kubernetes.io/router.middlewares: lab-moved-to-basic@kubernetescrd
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: redirect.ing.lab.test
+      http:
+        paths:
+          - {path: /moved, pathType: Prefix, backend: {service: {name: app-v1, port: {number: 80}}}}
+---
+# I6 cross-namespace backend: Ingress backends can only name Services in the SAME namespace.
+# team-b-svc lives in team-b, so this Ingress points at a Service that does not exist in 'lab'.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata: {name: i6-xns, namespace: lab}
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: xns.ing.lab.test
+      http:
+        paths:
+          - {path: /, pathType: Prefix, backend: {service: {name: team-b-svc, port: {number: 80}}}}
+---
+# I7 namespace isolation: an Ingress created in namespace 'other' claiming a host, pointing at other-svc.
+# Standard Ingress has no "which namespaces may claim hosts" control.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata: {name: i7-other, namespace: other}
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: other.ing.lab.test
+      http:
+        paths:
+          - {path: /, pathType: Prefix, backend: {service: {name: other-svc, port: {number: 80}}}}

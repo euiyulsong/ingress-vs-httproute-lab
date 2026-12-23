@@ -1,0 +1,39 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: other
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: other-svc
+  namespace: other
+  labels: {app: other-svc}
+spec:
+  replicas: 2
+  selector:
+    matchLabels: {app: other-svc}
+  template:
+    metadata:
+      labels: {app: other-svc, version: "other"}
+    spec:
+      containers:
+        - name: echo
+          image: ealen/echo-server:0.9.2
+          ports: [{containerPort: 80}]
+          env:
+            - {name: PORT, value: "80"}
+            - {name: ENABLE_REQUEST_LOGS, value: "false"}
+          resources:
+            requests: {cpu: 100m, memory: 64Mi}
+            limits: {cpu: 500m, memory: 128Mi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: other-svc
+  namespace: other
+spec:
+  selector: {app: other-svc}
+  ports: [{name: http, port: 80, targetPort: 80}]
+

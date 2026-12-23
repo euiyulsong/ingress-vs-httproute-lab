@@ -1,0 +1,17 @@
+# I2d: same Exact intent, but the Ingress is split out and given an explicit Traefik router priority.
+# Needed because Traefik's default priority (rule length) lets the "/" Prefix rule beat "Exact /exact"
+# when both live in one Ingress. The priority is a Traefik annotation, not part of the Ingress spec.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: i2d-exact-priority
+  namespace: lab
+  annotations:
+    traefik.ingress.kubernetes.io/router.priority: "100"
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: paths-prio.ing.lab.test
+      http:
+        paths:
+          - {path: /exact, pathType: Exact, backend: {service: {name: api, port: {number: 80}}}}

@@ -1,0 +1,25 @@
+I1   Ingress   host routing                       yes      PASS   app-v1-66bb98f969-sqmhc
+I2a  Ingress   pathType Exact /exact              yes      FAIL   app-v1-66bb98f969-wbvrp
+I2b  Ingress   pathType Prefix /api               yes      PASS   api-5f85dbcf85-hlxhp
+I2d  Ingress   Exact /exact + router.priority annotation vendor   PASS   api-5f85dbcf85-tmr77
+I2c  Ingress   Exact does not match /exact/more   yes      PASS   app-v1-66bb98f969-sqmhc
+I4   Ingress   path rewrite /old/foo->/foo (Traefik Middleware) vendor   PASS   'originalUrl':'/foo'
+I5   Ingress   redirect 301 /moved/x->basic/x (Traefik Middleware) vendor   PASS   301 http://basic.ing.lab.test/x
+I6   Ingress   cross-namespace backend (team-b-svc) no       PASS   expected: not served; http=404
+I7   Ingress   host claimed from namespace 'other' no       OBS    served by other-svc (any namespace can claim a host): other-svc-6f6f5f9cb-whb7z
+I3   Ingress   header match x-canary              no       N/A    not in Ingress spec
+I8   Ingress   weighted traffic split             no       N/A    not in Ingress spec
+I9   Ingress   request mirroring                  no       N/A    not in Ingress spec
+G1   HTTPRoute host routing                       yes      PASS   app-v1-66bb98f969-sqmhc
+G2a  HTTPRoute PathType Exact /exact              yes      PASS   api-5f85dbcf85-hlxhp
+G2b  HTTPRoute PathType PathPrefix /api           yes      PASS   api-5f85dbcf85-hlxhp
+G2c  HTTPRoute Exact does not match /exact/more   yes      PASS   app-v1-66bb98f969-wbvrp
+G3   HTTPRoute header match x-canary=1 -> app-v2  yes      PASS   app-v2-599dffb8cf-pl64h
+G4   HTTPRoute weighted split 80/20 (500 req, +-5pp) yes      PASS   app-v2 ratio=0.200
+G5   HTTPRoute request mirroring -> shadow        yes      PASS   shadow_log_hits=1
+G6   HTTPRoute path rewrite /old/foo->/foo (URLRewrite) yes      PASS   'originalUrl':'/foo'
+G7   HTTPRoute redirect 301 /moved/x->basic/x (RequestRedirect) yes      PASS   301 http://basic.gw.lab.test/x
+G8   HTTPRoute cross-namespace backend + ReferenceGrant yes      PASS   team-b-svc-77b74dc84b-xtc9j
+G9   HTTPRoute route from 'other' to gateway allowing Same-ns only yes      PASS   http=404 Accepted reason=NotAllowedByListeners
+----
+results: /home/euiyul/ingress-vs-httproute-lab/results/functional.csv

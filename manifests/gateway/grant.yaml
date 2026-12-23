@@ -1,0 +1,7 @@
+# Allows HTTPRoutes in 'lab' to reference team-b-svc. Nothing else is granted.
+apiVersion: gateway.networking.k8s.io/v1beta1
+kind: ReferenceGrant
+metadata: {name: allow-lab, namespace: team-b}
+spec:
+  from: [{group: gateway.networking.k8s.io, kind: HTTPRoute, namespace: lab}]
+  to: [{group: "", kind: Service, name: team-b-svc}]
